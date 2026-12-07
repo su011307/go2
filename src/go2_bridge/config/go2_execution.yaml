@@ -1,0 +1,27 @@
+closed_loop_controller:
+  ros__parameters:
+    time_forward: 0.8
+    heading_error_threshold: 0.8
+    kp_pos: 0.8
+    kp_yaw: 1.5
+    max_vx: 0.3
+    max_vy: 0.2
+    max_vyaw: 0.5
+    finish_dist: 0.15
+    odom_timeout: 0.5
+    max_start_age: 0.75
+    execution_enable_timeout: 0.5
+    require_execution_enable: true
+
+go2_cmd_vel_bridge_node:
+  ros__parameters:
+    dry_run: true
+    use_stamped_commands: true
+    require_keyboard_session: true
+    domain_id: 0
+    network_interface: enP8p1s0
+    cmd_timeout: 0.3
+    send_rate: 50.0
+    max_vx: 0.3
+    max_vy: 0.2
+    max_vyaw: 0.5

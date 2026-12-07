@@ -1,0 +1,23 @@
+# World cloud and LiDAR origin follow LKD's planning preview interface.
+scan_planner_node:
+  ros__parameters:
+    grid_map.sensor_type: lidar
+    grid_map.cloud_is_world: true
+    grid_map.need_extrinsic: false
+    grid_map.frame_id: world
+    grid_map.resolution: 0.1
+    grid_map.sliding_map_frame_id: go2_sliding_map
+    fsm.planning_horizon: 4.0
+    manager.planning_horizon: 4.0
+    manager.max_vel: 0.3
+    optimization.max_vel: 0.3
+
+planning_input_bridge:
+  ros__parameters:
+    imu_to_lidar_xyz: [-0.011, -0.02329, 0.04412]
+    imu_to_lidar_xyzw: [0.0, 0.0, 0.0, 1.0]
+    # Approximate body reference until the mounting translation is measured.
+    imu_to_body_xyz: [0.0, 0.0, 0.0]
+    imu_to_body_xyzw: [0.0, 0.0, 0.0, 1.0]
+    pair_tolerance_s: 0.03
+    input_timeout_s: 0.5

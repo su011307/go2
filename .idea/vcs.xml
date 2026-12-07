@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project version="4">
+  <component name="VcsDirectoryMappings">
+    <mapping directory="$PROJECT_DIR$" vcs="Git" />
+    <mapping directory="$PROJECT_DIR$/script" vcs="Git" />
+    <mapping directory="$PROJECT_DIR$/src/Livox-SDK2" vcs="Git" />
+    <mapping directory="$PROJECT_DIR$/src/SCAN-Planner" vcs="Git" />
+    <mapping directory="$PROJECT_DIR$/src/go2_bridge/third_party/unitree_sdk2" vcs="Git" />
+    <mapping directory="$PROJECT_DIR$/src/gtsam" vcs="Git" />
+    <mapping directory="$PROJECT_DIR$/src/livox_ros_driver2" vcs="Git" />
+    <mapping directory="$PROJECT_DIR$/src/simulate" vcs="Git" />
+    <mapping directory="$PROJECT_DIR$/src/voxel-slam-ros2" vcs="Git" />
+  </component>
+</project>
