@@ -23,7 +23,7 @@ graph LR
 
 **选项 A：示例 rosbag**。上游 Voxel-SLAM 项目主页（[hku-mars/Voxel-SLAM](https://github.com/hku-mars/Voxel-SLAM) README）提供若干示例数据集下载（如 `compus_elevator`），下载后解压到任意目录。
 
-**选项 B：录自己的**（有一台 Livox 雷达 + 按 [5-connection.md](5-connection.md) 配好网络后）：
+**选项 B：录自己的**（有一台 Livox 雷达 + 按 [5-connection.md](5-connect.md) 配好网络后）：
 
 ```bash
 # 先启动雷达驱动（MID360 为例）
@@ -155,5 +155,3 @@ ros2 launch scan_planner run.launch.py \
 | 回放时地图不长 / 很稀 | 先 `--start-paused` 暂停启动、等 VoxelSLAM 节点完全起来再按空格；检查 `ros2 topic hz /livox/lidar` 是否有数据 |
 | `finish` 参数设不了 | `ros2 param list` 看节点实际名字；参数名是 `finish`，值 `true` |
 | 建出来的图歪/重影 | IMU 与雷达外参不对。真机配置见 `src/go2_bridge/config/voxel_slam.yaml`（含 MID360 的安装偏置） |
-
-下一章：[5-connection.md](5-connection.md) — 真机网络连接。

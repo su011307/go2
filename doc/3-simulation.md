@@ -136,7 +136,3 @@ ros2 launch scan_planner run.launch.py ... map_size_x:=80.0 map_size_y:=80.0 map
 | `/quad_0/body_pose` | `nav_msgs/Odometry` | 运动学仿真 → 规划器/控制器 |
 | `/grid_map/occupancy`、`/grid_map/occupancy_inflate` | `sensor_msgs/PointCloud2` | 栅格地图可视化 |
 | `/goal_point`、`/optimal_list` 等 | `visualization_msgs/Marker` | RViz 轨迹可视化 |
-
-完整清单见 [A-reference.md](A-reference.md)。
-
-下一章：[4-mapping.md](4-mapping.md) — 用 VoxelSLAM 建自己的点云地图；如果你急着上真机，可以直接跳到 [5-connection.md](5-connection.md)。

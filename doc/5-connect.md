@@ -1,10 +1,6 @@
-# 5. 真机网络连接
+# 5. 连接
 
-> **本章目标**：把你的电脑、机器狗、雷达三者的网络打通，做到「ping 得通、驱动起得来」。
-> **前提**：有 Go2 机器狗和 Livox MID360 实物。只玩仿真可以跳过本章。
-> **核心认知**：真机系统里其实有**两张网**，别搞混——
-
-| 网络 | 网段（默认） | 连的是谁 | 用途 |
+| 网络 | 网段 | 连的是谁 | 用途 |
 |---|---|---|---|
 | **机器狗内网** | `192.168.123.x/24` | 本机/Jetson ↔ Go2 本体 | 运动控制（Unitree SDK） |
 | **雷达网** | `192.168.1.x/24` | Jetson ↔ Livox MID360 | 点云 + IMU 数据 |
@@ -16,13 +12,10 @@ graph LR
     JET ---|以太网| LIDAR[Livox MID360<br/>192.168.1.161]
 ```
 
-> 📌 IP 是「默认/本文档所用」的值。你的机器狗型号或现场网络可能不同，**以宇树/路特斯官方文档和设备标签为准**，下文把改动点都标了出来。
-
 ## 5.1 启动机器狗
 
-1. 给 Go2 充满电、开机（短按电源键，听到提示音）；
-2. 等机器狗站立进入待机状态（默认趴卧/站立因型号而异）；
-3. 用网线把 **Go2 的网口** 和电脑的 **USB 网卡** 连起来（机载 Jetson 在机器狗内部已直连）。
+1. 用网线把机器狗的网口和电脑的网卡连起来
+2. 给 Go2 充满电、开机
 
 ## 5.2 配置本机网卡（连机器狗内网）
 
@@ -96,11 +89,9 @@ ping -c 3 192.168.1.161
 
 预期输出：`ip -4 address show` 同时列出 `192.168.123.18/24` 和 `192.168.1.50/24`；ping 通 `192.168.1.161`。
 
-> ⚠️ **踩坑实录（2026-12-03 真实验证）**：如果 Jetson 上缺少雷达网主机地址（`192.168.1.50`），Livox SDK 会初始化失败——**节点能起来，但没有任何点云/IMU 发布者**，后续表现为规划器一直 `WAITING_FOR_SLAM`。所以这一步的 ping 验证务必做。
-
 ## 5.4 检查/修改雷达配置文件
 
-雷达驱动的网络参数在 JSON 配置里。本工作空间的 `src/livox_ros_driver2/config/MID360_config.json` 已按现场修改：
+雷达驱动的网络参数在 src/livox_driver_ros2下的config json配置里
 
 ```json
 "host": {
@@ -120,36 +111,20 @@ ping -c 3 192.168.1.161
 
 对照规则：
 
-- `host` 的四个 IP = **Jetson 网卡的雷达网地址**（5.3 步配的 `192.168.1.50`）；
-- `lidar.ip` = **雷达自己的 IP**（出厂默认多为 `192.168.1.1xx`，见设备标签/上位机）；
-- 两者必须同网段。你的现场网络不同就改这两处，改完保存。
+- `host` 的四个 IP = 机器狗网卡的雷达网地址
+- `lidar.ip` = 雷达ip（`192.168.1.1xx`，见设备标签后两位）
 
-**验证**（驱动冒烟测试，雷达数据真的来了）：
-
-【Jetson】
+在机器狗上执行：
 
 ```bash
 source /opt/ros/humble/setup.bash
-source ~/planner_ws/install/setup.bash       # Jetson 上的工作空间路径，按实际填写
+source /path/to/workspace/planner_ws/install/setup.bash
 ros2 launch livox_ros_driver2 msg_MID360_launch.py
 ```
 
 另一个终端：
 
 ```bash
-ros2 topic hz /livox/lidar     # 预期 ~10 Hz
-ros2 topic hz /livox/imu       # 预期 ~200 Hz
+ros2 topic hz /livox/lidar  # 10hz
+ros2 topic hz /livox/imu  # 200hz
 ```
-
-> 📌 只有本机、没有 Jetson？把 5.3 的地址配置和这个冒烟测试放在**本机**做（网卡换成你 5.2 的 USB 网卡、雷达网地址自行规划），一样能先验证雷达，见 [4-mapping.md](4-mapping.md) 的录 bag 环节。
-
-## 5.5 完成检查清单
-
-| 检查 | 命令 | 预期 |
-|---|---|---|
-| 本机 ↔ 机器狗 | 【本机】`ping -c 3 192.168.123.161` | 通 |
-| Jetson ↔ 机器狗 | 【Jetson】`ping -c 3 192.168.123.161` | 通 |
-| Jetson ↔ 雷达 | 【Jetson】`ping -c 3 192.168.1.161` | 通 |
-| 雷达数据 | 【Jetson】`ros2 topic hz /livox/lidar` | ~10 Hz |
-
-全绿 → 进入 [6-go2-real-robot.md](6-go2-real-robot.md)。
