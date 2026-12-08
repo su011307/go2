@@ -8,9 +8,7 @@ graph TD
     FILTER -->|/go2/validated/lidar<br>/go2/validated/imu| SLAM[里程计<br>VoxelSLAM]
     SLAM -->|/LIO/odom_vehicle<br>/LIO/odom_imu<br>/go2/planning/cloud| PLAN[规划<br>SCAN-Planner]
     RVIZ[RViz 2D Goal] -->|/move_base/simple/goal| PLAN
-    PLAN -->|/planning/bspline| TC[轨迹追踪<br>trajectory_controller]
-    TC -->|/cmd_vel| CVB[控制<br>go2_cmd_vel_controller]
-    CVB --> GO2[狗]
+    PLAN -->|/cmd_vel| CVB[控制<br>go2_cmd_vel_controller]
     SLAM -->|/map_scan<br>/tf| PLAN
 ```
 
@@ -87,23 +85,7 @@ colcon build --symlink-install --packages-skip gtsam \
     --cmake-args -DCMAKE_BUILD_TYPE=Release -DROS_EDITION=ROS2 -DDISTRO_ROS=jazzy
 ```
 
-### 机器狗
-
-同一个工作空间需要在两台机器上各有一份，这意味着需要编译两次。机器狗身上使用的是ubuntu2204（ros2 humble），会有细微的差别。在机器狗上执行：
-
-```bash
-cd /path/to/workspace
-source /opt/ros/humble/setup.bash
-colcon build --symlink-install --packages-skip gtsam --cmake-args -DROS_EDITION=ROS2 -DDISTRO_ROS=humble
-source install/setup.bash
-```
-
-## 启动机器狗
-
-1. 用网线把机器狗的网口和电脑的网卡连起来
-2. 给 Go2 充满电、开机
-
-[配置网卡]("doc/misc.md")，然后在机器狗上执行：
+[配置网卡]("doc/misc.md")，然后在四足机器人上执行：
 
 ```bash
 source /opt/ros/humble/setup.bash
@@ -113,9 +95,13 @@ ros2 launch livox_ros_driver2 msg_MID360_launch.py
 
 ## 启动
 
+1. 用网线把四足机器人的网口和电脑的网卡连起来
+2. 给 Go2 充满电、开机
+
+
 ### 1. 感知+SLAM+规划
 
-在机器狗上的一个终端执行：
+在四足机器人上的一个终端执行：
 
 ```bash
 cd /path/to/workspace
@@ -125,7 +111,7 @@ export ROS_DOMAIN_ID=10 ROS_LOCALHOST_ONLY=1
 ros2 launch go2_bridge go2_real.launch.py livox_config:=/path/to/workspace/src/livox_ros_driver2/config/MID360_config.json  # 如果使用的不是mid360, 在这里换成对应的json
 ```
 
-在机器狗上的另一个终端执行：
+在四足机器人上的另一个终端执行：
 
 ```bash
 ros2 topic hz /livox/lidar  # 应该是10hz左右
@@ -135,7 +121,7 @@ ros2 topic hz /LIO/odom_vehicle  # 10hz
 
 ### 2. 执行器
 
-在机器狗上的第三个终端执行：
+在四足机器人上的第三个终端执行：
 
 ```bash
 cd /path/to/workspace
@@ -170,7 +156,7 @@ bash src/go2_bridge/scripts/run_keyboard_ssh.bash <user>@<ip> /path/to/workspace
 
 ## 实机
 
-退出 Jetson 终端 2 的执行器（Ctrl+C），换 live 模式重启。在机器狗上执行：
+退出 Jetson 终端 2 的执行器（Ctrl+C），换 live 模式重启。在四足机器人上执行：
 
 ```bash
 source /opt/ros/humble/setup.bash
@@ -180,4 +166,4 @@ ros2 launch go2_bridge go2_execution.launch.py \
     dry_run:=false network_interface:=enP8p1s0
 ```
 
-> `network_interface`填机器狗内网的网卡名
+> `network_interface`填四足机器人内网的网卡名
