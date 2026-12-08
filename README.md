@@ -1,30 +1,25 @@
 # Quick Start
 
-> 确保装好了ubuntu2404、ros2 jazzy和ros-dev-tools。[官方安装指南](https://docs.ros.org/en/jazzy/Installation/)
+> 确保装好了ubuntu 24.04、ros2 jazzy和ros-dev-tools。[官方安装指南](https://docs.ros.org/en/jazzy/Installation/)
 
 ```mermaid
 graph TD
-    L[点云 + IMU] --> SLAM[VoxelSLAM<br/>定位 + 建图]
-    SLAM --> PIB[位姿/点云适配<br/>planning_input_bridge]
-    PIB --> PLAN[SCAN-Planner<br/>占据地图 + 轨迹规划]
-    RVIZ[RViz 2D Goal] -->|目标点| PLAN
-    PLAN --> TC[轨迹跟踪<br/>go2_trajectory_controller]
-    TC --> CVB[速度桥<br/>go2_cmd_vel_bridge]
-    CVB --> GO2[Go2 机器狗]
-    GO2 -.运动.-> L
-    SLAM -.->|PCD 地图| PLAN
+    L[livox_driver_ros2] -->|/livox/lidar<br>/livox/imu| FILTER[校验]
+    FILTER -->|/go2/validated/lidar<br>/go2/validated/imu| SLAM[里程计<br>VoxelSLAM]
+    SLAM -->|/LIO/odom_vehicle<br>/LIO/odom_imu<br>/go2/planning/cloud| PLAN[规划<br>SCAN-Planner]
+    RVIZ[RViz 2D Goal] -->|/move_base/simple/goal| PLAN
+    PLAN -->|/planning/bspline| TC[轨迹追踪<br>trajectory_controller]
+    TC -->|/cmd_vel| CVB[控制<br>go2_cmd_vel_controller]
+    CVB --> GO2[狗]
+    SLAM -->|/map_scan<br>/tf| PLAN
 ```
 
 ## 安装依赖
 
-安装共 4 步，**顺序不能打乱**：
-
-```mermaid
-graph LR
-    A[系统依赖] --> B[Livox-SDK2]
-    B --> C[livox_ros_driver2]
-    C --> D[GTSAM]
-```
+1. 系统依赖
+2. livox sdk
+3. livox driver ros2
+4. gtsam
 
 ### 系统依赖
 
@@ -38,12 +33,6 @@ sudo apt install -y \
     libboost-all-dev \
     libtbb-dev \
     libarmadillo-dev
-```
-
-如果需要使用 GPU 渲染，安装：
-
-```bash
-sudo apt install -y libglew-dev libglfw3-dev libgl1-mesa-dev libglu1-mesa-dev
 ```
 
 ### Livox-SDK2
@@ -70,8 +59,6 @@ cd /path/to/workspace/src/livox_ros_driver2
 
 ### GTSAM
 
-> Voxel-SLAM 理论上锚定的 GTSAM 是 4.2.0, 但是 4.3.0 也能正常工作
-
 gtsam只用安装一次。它编译会花费很长时间，只要第一次编译并`sudo make install`之后就不需要再编译了。使用colcon的时候添加`--packages-skip gtsam`可以节省几十分钟的时间
 
 ```bash
@@ -82,23 +69,7 @@ make -j$(nproc)
 sudo make install
 ```
 
-编译完成后执行命令，应该会看到下面输出
-
-```bash
-ls -l /usr/local/lib/libgtsam.so* /usr/local/lib/cmake/GTSAM
-```
-
-```
-/usr/local/lib/libgtsam.so  
-/usr/local/lib/libgtsam.so.4  
-/usr/local/lib/libgtsam.so.4.3.0
-/usr/local/lib/cmake/GTSAM:
-GTSAMConfig.cmake ...
-```
-
 ## 构建
-
-### ros依赖
 
 在本机上执行：
 
@@ -108,10 +79,6 @@ source /opt/ros/jazzy/setup.bash
 rosdep update
 rosdep install --from-paths src --ignore-src -r -y
 ```
-
-### 本机
-
-在本机上执行
 
 ```bash
 cd /path/to/workspace
@@ -131,103 +98,17 @@ colcon build --symlink-install --packages-skip gtsam --cmake-args -DROS_EDITION=
 source install/setup.bash
 ```
 
-## 连接
-
-| 网络 | 网段 | 连的是谁 | 用途 |
-|---|---|---|---|
-| **机器狗内网** | `192.168.123.x/24` | 本机/Jetson ↔ Go2 本体 | 运动控制（Unitree SDK） |
-| **雷达网** | `192.168.1.x/24` | Jetson ↔ Livox MID360 | 点云 + IMU 数据 |
-
-```mermaid
-graph LR
-    PC[本机<br/>192.168.123.51] ---|USB 网卡| DOG[Go2 本体<br/>192.168.123.161]
-    JET[Jetson<br/>192.168.123.18 + 192.168.1.50] ---|机内网络| DOG
-    JET ---|以太网| LIDAR[Livox MID360<br/>192.168.1.161]
-```
-
-### 启动机器狗
+## 启动机器狗
 
 1. 用网线把机器狗的网口和电脑的网卡连起来
 2. 给 Go2 充满电、开机
 
-### 配置本机网卡（连机器狗内网）
-
-【本机】先找到你的网卡名：
-
-```bash
-nmcli dev | grep ethernet
-```
-
-预期输出（网卡名因机器而异）：
-
-```
-enx842141f2710c  ethernet  不可用  --
-```
-
-记住 `enx` 开头（或 `enp`/`eth`）的那串名字，然后新建连接：
-
-```bash
-sudo nmcli con add \
-    ifname enx842141f2710c \
-    con-name Go2 \
-    type ethernet \
-    ipv4.address 192.168.123.51/24 \
-    ipv4.method manual
-```
-
-### 配置机器狗网卡
-
-机载的网口同时承载机器狗内网地址和雷达网地址。在机器狗上执行：
-
-```bash
-ip -4 address show dev enP8p1s0
-
-sudo nmcli con mod "Wired connection 1" +ipv4.addresses 192.168.1.50/24
-sudo nmcli con up "Wired connection 1"
-
-ip -4 address show dev enP8p1s0
-# 验证雷达
-ping -c 3 192.168.1.161
-```
-
-预期输出：`ip -4 address show` 同时列出 `192.168.123.18/24` 和 `192.168.1.50/24`；ping 通 `192.168.1.161`。
-
-### 检查/修改雷达配置文件
-
-雷达驱动的网络参数在 src/livox_driver_ros2下的config json配置里
-
-```json
-"host": {
-    "cmd_data_ip": "192.168.1.50",
-    "push_msg_ip": "192.168.1.50",
-    "point_data_ip": "192.168.1.50",
-    "imu_data_ip": "192.168.1.50",
-    ...
-},
-"lidar": [
-    {
-        "ip": "192.168.1.161",
-        ...
-    }
-]
-```
-
-- `host` 的四个 IP = 机器狗网卡的雷达网地址
-- `lidar.ip` = 雷达ip（`192.168.1.1xx`，见设备标签后两位）
-
-在机器狗上执行：
+[配置网卡]("doc/misc.md")，然后在机器狗上执行：
 
 ```bash
 source /opt/ros/humble/setup.bash
 source /path/to/workspace/planner_ws/install/setup.bash
 ros2 launch livox_ros_driver2 msg_MID360_launch.py
-```
-
-另一个终端：
-
-```bash
-ros2 topic hz /livox/lidar  # 10hz
-ros2 topic hz /livox/imu  # 200hz
 ```
 
 ## 启动
